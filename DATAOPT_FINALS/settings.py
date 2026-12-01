@@ -77,7 +77,7 @@ DATABASES = {
     'default': {
         'ENGINE': 'mssql',
         'NAME': 'AdventureWorks2019',
-        'HOST': r'MJDL\MSSQLSERVER2025', #CHANGE THIS INTO UR SERVER NAME SA SQL
+        'HOST': r'localhost',
         'USER': '',
         'PASSWORD': '',
         'OPTIONS': {

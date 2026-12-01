@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en" id="html-root" data-palette="default">
 <head>
     <meta charset="UTF-8">
@@ -34,6 +34,13 @@
             --accent-soft-bg: rgba(37, 99, 235, 0.12);
             --accent-soft-text: #1d4ed8;
             --accent-ring: #3b82f6;
+            --kpi-accent: #1d4ed8;
+            --chart-1: #2563eb;
+            --chart-2: #059669;
+            --chart-3: #d97706;
+            --chart-4: #e11d48;
+            --chart-5: #7c3aed;
+            --chart-6: #0891b2;
         }
         html.dark,
         html.dark [data-palette="default"] {
@@ -42,6 +49,13 @@
             --accent-soft-bg: rgba(59, 130, 246, 0.18);
             --accent-soft-text: #93c5fd;
             --accent-ring: #60a5fa;
+            --kpi-accent: #93c5fd;
+            --chart-1: #60a5fa;
+            --chart-2: #34d399;
+            --chart-3: #fbbf24;
+            --chart-4: #fb7185;
+            --chart-5: #a78bfa;
+            --chart-6: #22d3ee;
         }
 
         [data-palette="high_contrast"] {
@@ -50,6 +64,13 @@
             --accent-soft-bg: rgba(15, 23, 42, 0.14);
             --accent-soft-text: #0f172a;
             --accent-ring: #0f172a;
+            --kpi-accent: #0f172a;
+            --chart-1: #0f172a;
+            --chart-2: #005a9c;
+            --chart-3: #8a3b00;
+            --chart-4: #9f1239;
+            --chart-5: #3b0764;
+            --chart-6: #115e59;
         }
         html.dark [data-palette="high_contrast"] {
             --accent-primary: #f8fafc;
@@ -57,6 +78,13 @@
             --accent-soft-bg: rgba(248, 250, 252, 0.16);
             --accent-soft-text: #ffffff;
             --accent-ring: #f8fafc;
+            --kpi-accent: #ffffff;
+            --chart-1: #ffffff;
+            --chart-2: #38bdf8;
+            --chart-3: #fde047;
+            --chart-4: #fda4af;
+            --chart-5: #d8b4fe;
+            --chart-6: #5eead4;
         }
 
         [data-palette="emerald_teal"] {
@@ -65,6 +93,13 @@
             --accent-soft-bg: rgba(13, 148, 136, 0.14);
             --accent-soft-text: #0f766e;
             --accent-ring: #14b8a6;
+            --kpi-accent: #0f766e;
+            --chart-1: #0d9488;
+            --chart-2: #0284c7;
+            --chart-3: #ca8a04;
+            --chart-4: #db2777;
+            --chart-5: #4f46e5;
+            --chart-6: #15803d;
         }
         html.dark [data-palette="emerald_teal"] {
             --accent-primary: #2dd4bf;
@@ -72,6 +107,13 @@
             --accent-soft-bg: rgba(45, 212, 191, 0.16);
             --accent-soft-text: #5eead4;
             --accent-ring: #2dd4bf;
+            --kpi-accent: #5eead4;
+            --chart-1: #2dd4bf;
+            --chart-2: #38bdf8;
+            --chart-3: #facc15;
+            --chart-4: #f472b6;
+            --chart-5: #818cf8;
+            --chart-6: #4ade80;
         }
 
         [data-palette="colorblind_safe"] {
@@ -80,6 +122,13 @@
             --accent-soft-bg: rgba(79, 70, 229, 0.14);
             --accent-soft-text: #4338ca;
             --accent-ring: #6366f1;
+            --kpi-accent: #4338ca;
+            --chart-1: #0072b2;
+            --chart-2: #009e73;
+            --chart-3: #e69f00;
+            --chart-4: #d55e00;
+            --chart-5: #cc79a7;
+            --chart-6: #56b4e9;
         }
         html.dark [data-palette="colorblind_safe"] {
             --accent-primary: #fbbf24;
@@ -87,6 +136,13 @@
             --accent-soft-bg: rgba(251, 191, 36, 0.18);
             --accent-soft-text: #fcd34d;
             --accent-ring: #fbbf24;
+            --kpi-accent: #fcd34d;
+            --chart-1: #56b4e9;
+            --chart-2: #009e73;
+            --chart-3: #f0e442;
+            --chart-4: #e69f00;
+            --chart-5: #cc79a7;
+            --chart-6: #818cf8;
         }
 
         .accent-solid {
@@ -105,6 +161,9 @@
             color: var(--accent-soft-text);
             font-weight: 600;
         }
+        .kpi-value-accent {
+            color: var(--kpi-accent);
+        }
 
         html[data-density="compact"] table th,
         html[data-density="compact"] table td {
@@ -114,6 +173,44 @@
     </style>
 
     <script>
+        function getPaletteColors() {
+            const styles = getComputedStyle(document.documentElement);
+            const read = (name, fallback) => (styles.getPropertyValue(name).trim() || fallback);
+            const c1 = read('--chart-1', '#2563eb');
+            const c2 = read('--chart-2', '#059669');
+            const c3 = read('--chart-3', '#d97706');
+            const c4 = read('--chart-4', '#e11d48');
+            const c5 = read('--chart-5', '#7c3aed');
+            const c6 = read('--chart-6', '#0891b2');
+            return {
+                primary: c1,
+                secondary: c2,
+                tertiary: c3,
+                quaternary: c4,
+                series: [c1, c2, c3, c4, c5, c6],
+                softFill: (color, alpha = 0.14) => {
+                    const clean = String(color || '').trim().replace('#', '');
+                    if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+                        const r = parseInt(clean.slice(0, 2), 16);
+                        const g = parseInt(clean.slice(2, 4), 16);
+                        const b = parseInt(clean.slice(4, 6), 16);
+                        return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+                    }
+                    return `rgba(37, 99, 235, ${alpha})`;
+                },
+            };
+        }
+
+        function applyPalette(palette) {
+            const root = document.getElementById('html-root');
+            const valid = ['default', 'high_contrast', 'emerald_teal', 'colorblind_safe'].includes(palette)
+                ? palette
+                : 'default';
+            localStorage.setItem('aw_palette', valid);
+            root.setAttribute('data-palette', valid);
+            window.dispatchEvent(new CustomEvent('aw:palettechange', { detail: { palette: valid } }));
+        }
+
         (function() {
             const root = document.getElementById('html-root');
             const mode = localStorage.getItem('aw_theme_mode') || '{{ pref_theme_mode|default:"light" }}';

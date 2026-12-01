@@ -26,9 +26,9 @@
                 {% for row in territory_data %}
                 <tr class="hover:bg-slate-50 dark:hover:bg-[#2a2a2a]/30">
                     <td class="py-2.5 px-6 font-medium">{{ row.TerritoryName }}</td>
-                    <td class="py-2.5 px-6"><span class="px-2 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 font-mono">{{ row.CountryRegionCode }}</span></td>
+                    <td class="py-2.5 px-6"><span style="color: var(--chart-1); background-color: var(--accent-soft-bg);" class="px-2 py-0.5 rounded font-mono">{{ row.CountryRegionCode }}</span></td>
                     <td class="py-2.5 px-6 text-slate-400">{{ row.TerritoryGroup }}</td>
-                    <td class="py-2.5 px-6 font-mono font-semibold text-emerald-600 dark:text-emerald-400">${{ row.TotalSales }}</td>
+                    <td style="color: var(--chart-2);" class="py-2.5 px-6 font-mono font-semibold">${{ row.TotalSales }}</td>
                 </tr>
                 {% empty %}
                 <tr><td colspan="4" class="py-6 px-6 text-center text-slate-500">No territory data found.</td></tr>
@@ -40,6 +40,7 @@
 
 <script>
     const isDark = document.documentElement.classList.contains('dark');
+    const pal = getPaletteColors();
     new Chart(document.getElementById('territoryChart'), {
         type: 'bar',
         data: {
@@ -47,7 +48,7 @@
             datasets: [{
                 label: 'Total Sales ($)',
                 data: {{ chart_values|safe }},
-                backgroundColor: '#3b82f6',
+                backgroundColor: pal.primary,
                 borderRadius: 4
             }]
         },

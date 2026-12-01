@@ -15,12 +15,6 @@
         <button type="button" onclick="openDeptReportModal()" class="rounded-xl bg-slate-800 dark:bg-slate-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-slate-900 dark:hover:bg-slate-600 shadow-sm transition">
             Create Report
         </button>
-        <a href="{% url 'export_report' 'sales' 'csv' %}" class="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 shadow-sm">
-            Export CSV
-        </a>
-        <a href="{% url 'export_report' 'sales' 'pdf' %}" target="_blank" class="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 shadow-sm">
-            Export PDF
-        </a>
     </div>
 </div>
 
@@ -106,6 +100,8 @@
                             class="rounded border-slate-300 text-blue-600 focus:ring-blue-500">
                         <span>{{ month.label }}</span>
                     </label>
+                    {% empty %}
+                    <div class="px-2 py-2 text-sm text-slate-500">No months available</div>
                     {% endfor %}
                 </div>
             </div>
@@ -147,7 +143,7 @@
         </div>
 
         <div class="flex gap-3">
-            <button type="submit" class="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 transition">
+            <button type="submit" class="rounded-xl accent-solid px-5 py-2.5 text-sm font-semibold transition">
                 Apply
             </button>
             <a href="{% url 'sales' %}" class="rounded-xl border border-slate-300 dark:border-slate-700 px-5 py-2.5 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
@@ -247,7 +243,7 @@
                     <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/60">
                         <td class="py-3 px-6 font-medium">{{ row.CountryName }}</td>
                         <td class="py-3 px-6 font-mono">{{ row.TotalOrdersDisplay }}</td>
-                        <td class="py-3 px-6 font-mono text-emerald-700 dark:text-emerald-300">${{ row.TotalSalesDisplay }}</td>
+                        <td style="color: var(--chart-2);" class="py-3 px-6 font-mono">${{ row.TotalSalesDisplay }}</td>
                     </tr>
                     {% empty %}
                     <tr>
@@ -283,7 +279,7 @@
                         <td class="py-3 px-6 font-mono">{{ row.CustomerID }}</td>
                         <td class="py-3 px-6">{{ row.TerritoryName }}</td>
                         <td class="py-3 px-6 font-mono">{{ row.TotalOrdersDisplay }}</td>
-                        <td class="py-3 px-6 font-mono text-emerald-700 dark:text-emerald-300">${{ row.LifetimeSpendDisplay }}</td>
+                        <td style="color: var(--chart-2);" class="py-3 px-6 font-mono">${{ row.LifetimeSpendDisplay }}</td>
                     </tr>
                     {% empty %}
                     <tr>
@@ -321,7 +317,7 @@
                     <td class="py-3 px-6">{{ row.SalesYear }}</td>
                     <td class="py-3 px-6">{{ row.SalesMonth }}</td>
                     <td class="py-3 px-6 font-mono">{{ row.OrderCountDisplay }}</td>
-                    <td class="py-3 px-6 font-mono text-emerald-700 dark:text-emerald-300">${{ row.TotalSalesDisplay }}</td>
+                    <td style="color: var(--chart-2);" class="py-3 px-6 font-mono">${{ row.TotalSalesDisplay }}</td>
                 </tr>
                 {% empty %}
                 <tr>
@@ -337,9 +333,7 @@
     const pageIsDark = document.documentElement.classList.contains('dark');
     const axisColor = pageIsDark ? '#cbd5e1' : '#475569';
     const gridColor = pageIsDark ? 'rgba(148, 163, 184, 0.18)' : '#e2e8f0';
-    const palette = pageIsDark
-        ? ['#60a5fa', '#34d399', '#fbbf24', '#fb7185', '#a78bfa', '#22d3ee', '#a3e635', '#fdba74']
-        : ['#2563eb', '#059669', '#d97706', '#e11d48', '#7c3aed', '#0891b2', '#65a30d', '#ea580c'];
+    const pal = getPaletteColors();
 
     let salesChartInstance;
     let territoryChartInstance;
@@ -424,8 +418,8 @@
                 datasets: [{
                     label: 'Total Sales ($)',
                     data: salesValues,
-                    borderColor: pageIsDark ? '#60a5fa' : '#2563eb',
-                    backgroundColor: type === 'line' ? 'rgba(37, 99, 235, 0.14)' : palette,
+                    borderColor: pal.primary,
+                    backgroundColor: type === 'line' ? pal.softFill(pal.primary, 0.14) : pal.series,
                     fill: type === 'line',
                     tension: 0.2,
                     pointRadius: type === 'line' ? 4 : 3
@@ -449,8 +443,8 @@
                 datasets: [{
                     label: 'Total Sales ($)',
                     data: territoryValues,
-                    borderColor: pageIsDark ? '#34d399' : '#059669',
-                    backgroundColor: type === 'line' ? 'rgba(5, 150, 105, 0.14)' : palette,
+                    borderColor: pal.secondary,
+                    backgroundColor: type === 'line' ? pal.softFill(pal.secondary, 0.14) : pal.series,
                     fill: type === 'line',
                     tension: 0.2,
                     pointRadius: type === 'line' ? 4 : 3
@@ -467,7 +461,7 @@
             datasets: [{
                 label: 'Country Sales ($)',
                 data: countryValues,
-                backgroundColor: pageIsDark ? '#60a5fa' : '#2563eb',
+                backgroundColor: pal.primary,
                 borderRadius: 6
             }]
         },
@@ -481,8 +475,8 @@
             datasets: [{
                 label: 'Year Sales ($)',
                 data: yearValues,
-                borderColor: pageIsDark ? '#34d399' : '#059669',
-                backgroundColor: 'rgba(5, 150, 105, 0.14)',
+                borderColor: pal.secondary,
+                backgroundColor: pal.softFill(pal.secondary, 0.14),
                 fill: true,
                 tension: 0.25,
                 pointRadius: 4

@@ -32,36 +32,43 @@ COUNTRY_NAMES = {
 
 USER_ACCOUNTS = {
     'admin': {
+        'email': 'admin@adventureworks.local',
         'password': '123',
         'role': 'Administrator',
         'department': 'All',
     },
     'manager': {
+        'email': 'manager@adventureworks.local',
         'password': '123',
         'role': 'Manager',
         'department': 'All',
     },
     'supervisor': {
+        'email': 'supervisor@adventureworks.local',
         'password': '123',
         'role': 'Supervisor',
         'department': 'Sales',
     },
     'sales_analyst': {
+        'email': 'sales.analyst@adventureworks.local',
         'password': '123',
         'role': 'Sales Analyst',
         'department': 'Sales',
     },
     'customer_analyst': {
+        'email': 'customer.analyst@adventureworks.local',
         'password': '123',
         'role': 'Customer Analyst',
         'department': 'Customer',
     },
     'financial_analyst': {
+        'email': 'financial.analyst@adventureworks.local',
         'password': '123',
         'role': 'Financial Analyst',
         'department': 'Revenue',
     },
     'cost_analyst': {
+        'email': 'cost.analyst@adventureworks.local',
         'password': '123',
         'role': 'Cost Analyst',
         'department': 'Cost',
@@ -71,14 +78,18 @@ USER_ACCOUNTS = {
 
 def seed_default_user_accounts():
     for username, account in USER_ACCOUNTS.items():
-        UserAccount.objects.get_or_create(
+        obj, created = UserAccount.objects.get_or_create(
             username=username,
             defaults={
+                'email': account.get('email', ''),
                 'password': account['password'],
                 'role': account['role'],
                 'department': account['department'],
             }
         )
+        if not created and not obj.email and account.get('email'):
+            obj.email = account['email']
+            obj.save(update_fields=['email'])
 
 
 def get_country_name(country_code):
@@ -1213,6 +1224,7 @@ def rbac_management(request):
 
         action_type = request.POST.get('action_type', '').strip()
         username = request.POST.get('username', '').strip()
+        email = request.POST.get('email', '').strip()
         password = request.POST.get('password', '').strip()
 
         selected_roles = [
@@ -1247,6 +1259,7 @@ def rbac_management(request):
                 if username and password:
                     UserAccount.objects.create(
                         username=username,
+                        email=email,
                         password=password,
                         role=role_value,
                         department=department_value,
@@ -1257,18 +1270,21 @@ def rbac_management(request):
                         request.session.get('active_department', 'Sales'),
                         'POST /rbac/',
                         'ALLOWED (200)',
-                        f"Added user '{username}' with role(s) '{role_value}' and department(s) '{department_value}'"
+                        f"Added user '{username}' ({email or 'no email'}) with role(s) '{role_value}' and department(s) '{department_value}'"
                     )
 
             elif action_type == 'update':
                 account = UserAccount.objects.filter(username=username).first()
 
                 if account:
+                    old_email = account.email
                     old_role = account.role
                     old_dept = account.department
                     old_password = account.password
 
                     changes = []
+                    if old_email != email:
+                        changes.append(f"email '{old_email}' -> '{email}'")
                     if old_role != role_value:
                         changes.append(f"role '{old_role}' -> '{role_value}'")
                     if old_dept != department_value:
@@ -1276,12 +1292,13 @@ def rbac_management(request):
                     if password and password != old_password:
                         changes.append("changed password")
 
+                    account.email = email
                     account.role = role_value
                     account.department = department_value
                     if password:
                         account.password = password
 
-                    account.save(update_fields=['role', 'department', 'password'])
+                    account.save(update_fields=['email', 'role', 'department', 'password'])
 
                     detail_msg = (
                         f"Updated user '{username}' ({', '.join(changes)})"
@@ -1314,25 +1331,34 @@ def rbac_management(request):
                     )
 
             elif action_type == 'update_role_modules':
-                target_role = request.POST.get('role_name', '').strip()
                 valid_module_keys = [m[0] for m in ALL_MANAGEABLE_MODULES]
-                selected_modules = [
-                    mod.strip()
-                    for mod in request.POST.getlist('modules')
-                    if mod.strip() in valid_module_keys
+                bulk_role_names = [
+                    r.strip()
+                    for r in request.POST.getlist('role_names')
+                    if r.strip() in Role_Permission and r.strip() != 'Administrator'
                 ]
 
-                if target_role in Role_Permission and target_role != 'Administrator':
-                    if 'dashboard' not in selected_modules:
-                        selected_modules.insert(0, 'dashboard')
-                    if 'reports_library' not in selected_modules:
-                        selected_modules.append('reports_library')
+                if bulk_role_names:
+                    updated_summaries = []
+                    for target_role in bulk_role_names:
+                        raw_mods = request.POST.getlist(f"modules_{target_role}")
+                        selected_modules = [
+                            mod.strip()
+                            for mod in raw_mods
+                            if mod.strip() in valid_module_keys
+                        ]
+                        if 'dashboard' not in selected_modules:
+                            selected_modules.insert(0, 'dashboard')
+                        if 'reports_library' not in selected_modules:
+                            selected_modules.append('reports_library')
 
-                    modules_csv = ','.join(selected_modules)
-                    perm_obj, _ = RoleModulePermission.objects.get_or_create(role_name=target_role)
-                    old_modules_csv = perm_obj.allowed_modules
-                    perm_obj.allowed_modules = modules_csv
-                    perm_obj.save(update_fields=['allowed_modules'])
+                        modules_csv = ','.join(selected_modules)
+                        perm_obj, _ = RoleModulePermission.objects.get_or_create(role_name=target_role)
+                        old_modules_csv = perm_obj.allowed_modules
+                        if old_modules_csv != modules_csv:
+                            perm_obj.allowed_modules = modules_csv
+                            perm_obj.save(update_fields=['allowed_modules'])
+                            updated_summaries.append(f"{target_role}: '{old_modules_csv}' -> '{modules_csv}'")
 
                     log_audit_event(
                         request,
@@ -1340,8 +1366,40 @@ def rbac_management(request):
                         request.session.get('active_department', 'Sales'),
                         'POST /rbac/',
                         'ALLOWED (200)',
-                        f"Updated role page access for '{target_role}': '{old_modules_csv}' -> '{modules_csv}'"
+                        (
+                            f"Updated role page access ({'; '.join(updated_summaries)})"
+                            if updated_summaries
+                            else "Saved role page access (no module changes)"
+                        )
                     )
+                else:
+                    target_role = request.POST.get('role_name', '').strip()
+                    selected_modules = [
+                        mod.strip()
+                        for mod in request.POST.getlist('modules')
+                        if mod.strip() in valid_module_keys
+                    ]
+
+                    if target_role in Role_Permission and target_role != 'Administrator':
+                        if 'dashboard' not in selected_modules:
+                            selected_modules.insert(0, 'dashboard')
+                        if 'reports_library' not in selected_modules:
+                            selected_modules.append('reports_library')
+
+                        modules_csv = ','.join(selected_modules)
+                        perm_obj, _ = RoleModulePermission.objects.get_or_create(role_name=target_role)
+                        old_modules_csv = perm_obj.allowed_modules
+                        perm_obj.allowed_modules = modules_csv
+                        perm_obj.save(update_fields=['allowed_modules'])
+
+                        log_audit_event(
+                            request,
+                            request.session.get('active_role', 'Employee'),
+                            request.session.get('active_department', 'Sales'),
+                            'POST /rbac/',
+                            'ALLOWED (200)',
+                            f"Updated role page access for '{target_role}': '{old_modules_csv}' -> '{modules_csv}'"
+                        )
 
         except Exception as e:
             ctx['db_warning'] = f'Unable to save RBAC assignment: {e}'

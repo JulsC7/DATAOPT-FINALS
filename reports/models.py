@@ -19,6 +19,7 @@ class AuditLog(models.Model):
 
 class UserAccount(models.Model):
     username = models.CharField(max_length=100, unique=True)
+    email = models.EmailField(max_length=254, blank=True, default='')
     password = models.CharField(max_length=100)
     role = models.CharField(max_length=255)
     department = models.CharField(max_length=255)
