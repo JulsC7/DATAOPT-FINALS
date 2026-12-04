@@ -9,12 +9,15 @@ https://docs.djangoproject.com/en/6.0/topics/settings/
 For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.0/ref/settings/
 """
-
+import os
 from pathlib import Path
+from dotenv import load_dotenv
+
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+load_dotenv(BASE_DIR / ".env")
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
@@ -25,7 +28,8 @@ SECRET_KEY = 'django-insecure--ucf^+cyzx@9+x@qxk$z!xjge90rgvp9p0#=77%m&75+kf966f
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ['*']
+CSRF_TRUSTED_ORIGINS = ['https://*.azurewebsites.net']
 
 
 # Application definition
@@ -73,19 +77,26 @@ WSGI_APPLICATION = 'DATAOPT_FINALS.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/6.0/ref/settings/#databases
 
+# Safely fetch variables, stripping any hidden whitespace
+db_host = os.environ.get('DB_HOST', '').strip()
+db_user = os.environ.get('DB_USER', '').strip()
+db_password = os.environ.get('DB_PASSWORD', '').strip()
+
 DATABASES = {
     'default': {
         'ENGINE': 'mssql',
-        'NAME': 'AdventureWorks2019',
-        'HOST': r'localhost',
-        'USER': '',
-        'PASSWORD': '',
+        'NAME': os.environ.get('DB_NAME', '').strip(),
+        'HOST': db_host,
         'OPTIONS': {
-            'driver': 'ODBC Driver 17 for SQL Server',
-            'extra_params': 'Trusted_Connection=yes;',
+            'driver': os.environ.get('DB_DRIVER', 'ODBC Driver 17 for SQL Server').strip(),
         },
     }
 }
+
+# Only add USER and PASSWORD to the dictionary if they actually exist (i.e. on Azure)
+if db_user and db_password:
+    DATABASES['default']['USER'] = db_user
+    DATABASES['default']['PASSWORD'] = db_password
 
 
 # Password validation
